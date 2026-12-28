@@ -45,7 +45,7 @@ async def ws_detect(ws: WebSocket):
 
 @app.get("/")
 def root():
-    return RedirectResponse("/static/gamified/index.html")
+    return RedirectResponse("static/gamified/index.html")  # relative, so it works under /waste/ too
 
 
 app.mount("/static", StaticFiles(directory=STATIC), name="static")

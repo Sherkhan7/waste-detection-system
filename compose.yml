@@ -1,0 +1,18 @@
+name: waste-detection
+
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    # Loopback only: nginx on the host is the public entrypoint.
+    ports:
+      - "127.0.0.1:8200:8000"
+    volumes:
+      - ./backend/weights:/app/backend/weights:ro
+    environment:
+      DEVICE: cpu
+      CONF: ${CONF:-0.4}
+      OMP_NUM_THREADS: 2
+    # The server also runs Jenkins, so keep half of its 4 cores and most of its memory free.
+    cpus: 2
+    mem_limit: 1500m

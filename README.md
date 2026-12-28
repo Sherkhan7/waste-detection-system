@@ -29,6 +29,19 @@ python evaluate_videos.py --videos ../videos --out ../results
 
 This saves annotated clips and `video_results.csv`.
 
+## Deploy
+
+Runs in Docker on the server, behind nginx at https://esanov.uz/waste/. Put `best.pt` in
+`backend/weights/` first (Git ignores it), then:
+
+```bash
+docker compose up -d --build
+curl http://127.0.0.1:8200/api/health
+```
+
+New weights only need `docker compose restart`. The nginx route is in the `platform-infra` repo
+(`hosts/host1/nginx/sites/esanov.uz.conf`).
+
 ## Layout
 
 - `backend/` – FastAPI (`/api/detect`, `/ws/detect`, `/api/bins`), detector, class → bin mapping

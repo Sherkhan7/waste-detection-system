@@ -17,8 +17,10 @@ export class WasteClient {
     });
     this.video.srcObject = stream;
     await this.video.play();
-    const proto = location.protocol === "https:" ? "wss" : "ws";
-    this.ws = new WebSocket(`${proto}://${location.host}/ws/detect`);
+    // Relative to this file, so the app also works under a path such as /waste/.
+    const url = new URL("../ws/detect", import.meta.url);
+    url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
+    this.ws = new WebSocket(url);
     this.ws.onmessage = (e) => {
       this.busy = false;
       const msg = JSON.parse(e.data);

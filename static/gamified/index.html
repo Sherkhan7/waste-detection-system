@@ -30,16 +30,16 @@
   <div id="prompt">Show me something you want to throw away!</div>
   <div class="bins" id="bins"></div>
   <button id="btn">Start playing</button>
-  <p><a href="/static/informational/index.html">Switch to info version →</a></p>
+  <p><a href="../informational/index.html">Switch to info version →</a></p>
 </main>
 <script type="module">
-import { WasteClient } from "/static/common.js";
+import { WasteClient } from "../common.js";
 const $ = (id) => document.getElementById(id);
 let score = 0, streak = 0, stable = { cls: null, since: 0 }, lastAwarded = 0, cheer = "";
 
 // Build the bin row from the API so colours/names stay in sync with the backend.
 const binEls = {};
-fetch("/api/bins").then(r => r.json()).then(bins => {
+fetch("../../api/bins").then(r => r.json()).then(bins => {
   const seen = new Set();
   for (const [cls, b] of Object.entries(bins)) {
     if (seen.has(b.name)) continue; seen.add(b.name);
