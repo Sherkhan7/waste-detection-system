@@ -1,4 +1,6 @@
 // Shared camera + WebSocket client used by both UI versions.
+const MAX_PENDING = 3; // frames sent but not answered yet; more than 1 hides the network delay of a remote server
+
 export class WasteClient {
   constructor({ video, overlay, onDetections, fps = 30 }) {
     this.video = video;
@@ -6,7 +8,7 @@ export class WasteClient {
     this.onDetections = onDetections;
     this.interval = 1000 / fps;
     this.capture = document.createElement("canvas");
-    this.busy = false;
+    this.pending = 0;
     this.last = [];
     this.times = []; // arrival times of recent results, for the measured FPS
   }
@@ -22,7 +24,7 @@ export class WasteClient {
     url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
     this.ws = new WebSocket(url);
     this.ws.onmessage = (e) => {
-      this.busy = false;
+      this.pending--;
       const msg = JSON.parse(e.data);
       this.last = msg.detections;
       this.ms = msg.ms;
@@ -42,8 +44,8 @@ export class WasteClient {
   }
 
   sendFrame() {
-    if (this.busy || this.ws.readyState !== 1 || !this.video.videoWidth) return;
-    this.busy = true; // one frame in flight at a time -> no latency build-up
+    if (this.pending >= MAX_PENDING || this.ws.readyState !== 1 || !this.video.videoWidth) return;
+    this.pending++; // capped, so frames can't pile up
     this.capture.width = this.video.videoWidth;
     this.capture.height = this.video.videoHeight;
     this.capture.getContext("2d").drawImage(this.video, 0, 0);
