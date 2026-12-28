@@ -1,3 +1,4 @@
+import time
 from pathlib import Path
 
 from fastapi import FastAPI, File, UploadFile, WebSocket, WebSocketDisconnect
@@ -34,7 +35,10 @@ async def ws_detect(ws: WebSocket):
     try:
         while True:
             frame = await ws.receive_bytes()
-            await ws.send_json({"detections": detector.detect(frame)})
+            t0 = time.perf_counter()
+            detections = detector.detect(frame)
+            ms = round((time.perf_counter() - t0) * 1000, 1)
+            await ws.send_json({"detections": detections, "ms": ms})
     except WebSocketDisconnect:
         pass
 

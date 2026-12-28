@@ -49,3 +49,7 @@ data/
 
 # --- Jupyter / Colab ---
 .ipynb_checkpoints/
+
+# --- Validation clips and results (shared through Drive) ---
+videos/
+results/

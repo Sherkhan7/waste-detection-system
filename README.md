@@ -18,6 +18,17 @@ Without `backend/weights/best.pt` the API runs in **demo mode** (fake detections
 
 See `train/train.py`. Put the resulting `best.pt` in `backend/weights/`.
 
+## Test on recorded clips
+
+Put clips named `glass_01.mp4`, `paper_01.mp4`, `can_01.mp4`, `plastic_01.mp4` in `videos/`, then:
+
+```bash
+cd backend
+python evaluate_videos.py --videos ../videos --out ../results
+```
+
+This saves annotated clips and `video_results.csv`.
+
 ## Layout
 
 - `backend/` – FastAPI (`/api/detect`, `/ws/detect`, `/api/bins`), detector, class → bin mapping

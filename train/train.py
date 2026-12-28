@@ -1,7 +1,7 @@
 """Fine-tune a small YOLO model on a waste dataset. Run on a GPU machine (e.g. Colab).
 
 Dataset: export a waste-detection set in YOLO format (Roboflow Universe has many, or
-convert TACO from COCO). Remap its classes to: paper, plastic, glass, metal, organic, general
+convert TACO from COCO). Remap its classes to: glass, paper, can, plastic
 (see backend/bins.py) so the app's bin logic works without changes.
 
     pip install ultralytics
@@ -16,7 +16,7 @@ from ultralytics import YOLO
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", required=True, help="path to YOLO data.yaml")
-    ap.add_argument("--base", default="yolo11n.pt", help="pretrained checkpoint (small = fast on CPU)")
+    ap.add_argument("--base", default="yolo26n.pt", help="pretrained checkpoint (small = fast on CPU)")
     ap.add_argument("--epochs", type=int, default=50)
     ap.add_argument("--imgsz", type=int, default=640)
     a = ap.parse_args()
