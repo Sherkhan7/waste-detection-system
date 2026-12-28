@@ -11,12 +11,15 @@ uvicorn main:app --reload
 ```
 
 Open http://localhost:8000 (camera needs localhost or HTTPS).
-Without `backend/weights/best.pt` the API runs in **demo mode** (fake detections) so you can build the UI first.
+The trained model is included (`backend/weights/best.pt`). Without it the API runs in **demo mode** (fake detections).
 `GET /api/health` reports `"mode": "demo"` or `"yolo"`.
 
 ## Train
 
-See `train/train.py`. Put the resulting `best.pt` in `backend/weights/`.
+See `train/train.py`. To use a new model, replace `backend/weights/best.pt`.
+
+The included model is [Ultralytics](https://github.com/ultralytics/ultralytics) YOLO26n (AGPL-3.0), fine-tuned for
+74 epochs on glass, paper, can and plastic. Validation: mAP50 0.692, mAP50-95 0.515, precision 0.763, recall 0.619.
 
 ## Test on recorded clips
 
@@ -31,8 +34,7 @@ This saves annotated clips and `video_results.csv`.
 
 ## Deploy
 
-Runs in Docker on the server, behind nginx at https://esanov.uz/waste/. Put `best.pt` in
-`backend/weights/` first (Git ignores it), then:
+Runs in Docker on the server, behind nginx at https://esanov.uz/waste/:
 
 ```bash
 docker compose up -d --build
