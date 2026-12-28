@@ -12,6 +12,16 @@ WEIGHTS = Path(os.getenv("WEIGHTS", Path(__file__).parent / "weights" / "best.pt
 CONF = float(os.getenv("CONF", "0.4"))
 
 
+def pick_device() -> str:
+    """DEVICE env var if set, otherwise CUDA, Apple GPU (mps) or CPU."""
+    if os.getenv("DEVICE"):
+        return os.environ["DEVICE"]
+    import torch
+    if torch.cuda.is_available():
+        return "cuda"
+    return "mps" if torch.backends.mps.is_available() else "cpu"
+
+
 class Detector:
     def __init__(self):
         self.model = None
@@ -19,6 +29,8 @@ class Detector:
         if WEIGHTS.exists():
             from ultralytics import YOLO  # imported lazily so demo mode needs no torch
             self.model = YOLO(str(WEIGHTS))
+            self.device = pick_device()
+            self.model.predict(np.zeros((480, 640, 3), np.uint8), device=self.device, verbose=False)  # warm-up
             self.mode = "yolo"
 
     def detect(self, jpeg: bytes) -> list[dict]:
@@ -29,7 +41,7 @@ class Detector:
         if self.model is None:
             return self._demo()
         out = []
-        res = self.model.predict(img, conf=CONF, verbose=False)[0]
+        res = self.model.predict(img, conf=CONF, device=self.device, verbose=False)[0]
         for b in res.boxes:
             x1, y1, x2, y2 = b.xyxy[0].tolist()
             label = res.names[int(b.cls)]
@@ -39,12 +51,12 @@ class Detector:
                 "box": [x1 / w, y1 / h, x2 / w, y2 / h],  # normalised 0..1
                 **resolve(label),
             })
-        return out
+        return sorted(out, key=lambda d: -d["confidence"])  # most confident first
 
     @staticmethod
     def _demo() -> list[dict]:
         """Fake detections so the UI can be developed without a trained model."""
-        label = random.choice(["plastic", "paper", "glass", "metal", "organic"])
+        label = random.choice(["plastic", "paper", "glass", "can"])
         x, y = random.uniform(0.2, 0.5), random.uniform(0.2, 0.5)
         return [{"label": label, "confidence": round(random.uniform(0.6, 0.95), 3),
                  "box": [x, y, x + 0.25, y + 0.3], **resolve(label)}]

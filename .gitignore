@@ -43,9 +43,14 @@ backend/weights/*.pt
 backend/weights/*.onnx
 *.pt
 *.onnx
+!backend/weights/best.pt
 runs/
 datasets/
 data/
 
 # --- Jupyter / Colab ---
 .ipynb_checkpoints/
+
+# --- Validation clips and results (shared through Drive) ---
+videos/
+results/

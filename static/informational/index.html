@@ -24,7 +24,7 @@
 </head>
 <body>
 <main>
-  <header><h1>Waste Detector</h1><a href="/static/gamified/index.html">Switch to game version →</a></header>
+  <header><h1>Waste Detector</h1><a href="../gamified/index.html">Switch to game version →</a></header>
   <section class="card">
     <div class="stage"><video id="v" playsinline muted></video><canvas id="o"></canvas></div>
     <button id="btn">Start camera</button>
@@ -32,7 +32,7 @@
   <section class="card"><h2 style="margin-top:0;font-size:16px">Where does it go?</h2><div id="out" class="muted">Point the camera at an item.</div></section>
 </main>
 <script type="module">
-import { WasteClient } from "/static/common.js";
+import { WasteClient } from "../common.js";
 const out = document.getElementById("out");
 const client = new WasteClient({
   video: document.getElementById("v"), overlay: document.getElementById("o"),
@@ -42,7 +42,6 @@ const client = new WasteClient({
       <div class="item" style="--c:${d.bin.color}">
         <b>${d.label}</b> → <b>${d.bin.name}</b>
         <div class="muted">${d.bin.accepts} · ${(d.confidence*100)|0}% confident</div>
-        <div style="margin-top:4px">${d.fact}</div>
       </div>`).join("");
   },
 });

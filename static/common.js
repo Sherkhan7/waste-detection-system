@@ -1,13 +1,16 @@
 // Shared camera + WebSocket client used by both UI versions.
+const MAX_PENDING = 3; // frames sent but not answered yet; more than 1 hides the network delay of a remote server
+
 export class WasteClient {
-  constructor({ video, overlay, onDetections, fps = 4 }) {
+  constructor({ video, overlay, onDetections, fps = 30 }) {
     this.video = video;
     this.overlay = overlay;
     this.onDetections = onDetections;
     this.interval = 1000 / fps;
     this.capture = document.createElement("canvas");
-    this.busy = false;
+    this.pending = 0;
     this.last = [];
+    this.times = []; // arrival times of recent results, for the measured FPS
   }
 
   async start() {
@@ -16,11 +19,18 @@ export class WasteClient {
     });
     this.video.srcObject = stream;
     await this.video.play();
-    const proto = location.protocol === "https:" ? "wss" : "ws";
-    this.ws = new WebSocket(`${proto}://${location.host}/ws/detect`);
+    // Relative to this file, so the app also works under a path such as /waste/.
+    const url = new URL("../ws/detect", import.meta.url);
+    url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
+    this.ws = new WebSocket(url);
     this.ws.onmessage = (e) => {
-      this.busy = false;
-      this.last = JSON.parse(e.data).detections;
+      this.pending--;
+      const msg = JSON.parse(e.data);
+      this.last = msg.detections;
+      this.ms = msg.ms;
+      const now = performance.now();
+      this.times = this.times.filter((t) => now - t < 2000);
+      this.times.push(now);
       this.draw();
       this.onDetections(this.last);
     };
@@ -34,8 +44,8 @@ export class WasteClient {
   }
 
   sendFrame() {
-    if (this.busy || this.ws.readyState !== 1 || !this.video.videoWidth) return;
-    this.busy = true; // one frame in flight at a time -> no latency build-up
+    if (this.pending >= MAX_PENDING || this.ws.readyState !== 1 || !this.video.videoWidth) return;
+    this.pending++; // capped, so frames can't pile up
     this.capture.width = this.video.videoWidth;
     this.capture.height = this.video.videoHeight;
     this.capture.getContext("2d").drawImage(this.video, 0, 0);
@@ -50,6 +60,14 @@ export class WasteClient {
     ctx.clearRect(0, 0, c.width, c.height);
     ctx.lineWidth = 3;
     ctx.font = "bold 14px system-ui";
+    if (this.times.length > 1) {
+      const span = this.times[this.times.length - 1] - this.times[0];
+      const text = `${(((this.times.length - 1) * 1000) / span).toFixed(1)} FPS · model ${this.ms} ms`;
+      ctx.fillStyle = "rgba(0,0,0,.6)";
+      ctx.fillRect(6, 6, ctx.measureText(text).width + 12, 22);
+      ctx.fillStyle = "#fff";
+      ctx.fillText(text, 12, 22);
+    }
     for (const d of this.last) {
       const [x1, y1, x2, y2] = d.box;
       const x = x1 * c.width, y = y1 * c.height;
@@ -58,7 +76,7 @@ export class WasteClient {
       const text = `${d.label} ${(d.confidence * 100) | 0}%`;
       ctx.fillStyle = d.bin.color;
       ctx.fillRect(x, y - 20, ctx.measureText(text).width + 10, 20);
-      ctx.fillStyle = "#000";
+      ctx.fillStyle = d.bin.text;
       ctx.fillText(text, x + 5, y - 5);
     }
   }
