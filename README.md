@@ -47,5 +47,5 @@ New weights only need `docker compose restart`. The nginx route is in the `platf
 - `backend/` – FastAPI (`/api/detect`, `/ws/detect`, `/api/bins`), detector, class → bin mapping
 - `static/common.js` – camera capture, WebSocket client, bounding-box overlay
 - `static/gamified/` – score, streak, bin highlighting (awareness for kids)
-- `static/informational/` – clean view with bin guidance and facts
+- `static/informational/` – clean view with bin guidance
 - `train/` – YOLO fine-tuning script

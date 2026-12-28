@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sort It! – Waste Game</title>
 <style>
-  :root { --bg:#eaf7ee; --card:#fff; --text:#173022; --accent:#2e9e5b; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#10201a; --card:#18302a; --text:#e6f5ea; } }
+  :root { --bg:#eaf7ee; --card:#fff; --text:#173022; --accent:#2e9e5b; --edge:rgba(0,0,0,.3); }
+  @media (prefers-color-scheme: dark) { :root { --bg:#10201a; --card:#18302a; --text:#e6f5ea; --edge:rgba(255,255,255,.4); } }
   * { box-sizing:border-box; }
   body { margin:0; font-family:"Trebuchet MS",system-ui,sans-serif; background:var(--bg); color:var(--text); }
   main { max-width:760px; margin:0 auto; padding:14px; }
@@ -14,10 +14,20 @@
   h1 { margin:0; font-size:26px; } .score { font-size:20px; font-weight:bold; }
   .stage { position:relative; border-radius:16px; overflow:hidden; border:4px solid var(--accent); background:#000; }
   video,canvas { width:100%; display:block; } canvas { position:absolute; inset:0; pointer-events:none; }
-  #prompt { margin:12px 0; padding:14px; border-radius:14px; background:var(--card); text-align:center; font-size:18px; min-height:70px; }
-  .bins { display:grid; grid-template-columns:repeat(6,1fr); gap:8px; }
-  .bin { background:var(--c); color:var(--t); border-radius:10px; padding:10px 4px; text-align:center; font-size:12px; font-weight:bold; transition:transform .2s; }
-  .bin.hit { transform:scale(1.18); box-shadow:0 0 0 4px #fff, 0 0 18px var(--c); }
+  #prompt { margin:12px 0; padding:10px 14px; border-radius:14px; background:var(--card); text-align:center; font-size:18px; min-height:70px; }
+  #prompt svg { display:block; width:40px; margin:4px auto 0; overflow:visible; }
+  .bins { display:grid; grid-template-columns:repeat(6,1fr); gap:8px; padding-top:10px; }
+  .bin { text-align:center; font-size:12px; line-height:1.25; transition:transform .25s; }
+  .bin svg { display:block; width:100%; max-width:74px; margin:0 auto 3px; overflow:visible; }
+  .bin b { display:block; font-size:13px; }
+  .shell { fill:var(--c); stroke:var(--edge); stroke-width:1.5; stroke-linejoin:round; }
+  .lid { transform-origin:10px 28px; transition:transform .25s; }
+  .icon { fill:var(--c); stroke:#1d2a24; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+  .bin.hit { transform:scale(1.12); }
+  .bin.hit svg { filter:drop-shadow(0 0 7px var(--c)) drop-shadow(0 0 2px #fff); }
+  .bin.hit .lid { transform:rotate(-24deg); }
+  @media (max-width:520px) { .bins { grid-template-columns:repeat(3,1fr); row-gap:30px; } }
+  @media (prefers-reduced-motion:reduce) { .bin, .lid { transition:none; } }
   button { width:100%; padding:14px; margin-top:12px; border:0; border-radius:14px; background:var(--accent); color:#fff; font-size:18px; font-weight:bold; cursor:pointer; }
   .pop { animation:pop .5s; } @keyframes pop { 0%{transform:scale(.8)} 60%{transform:scale(1.08)} 100%{transform:scale(1)} }
   a { font-size:13px; color:inherit; }
@@ -37,6 +47,26 @@ import { WasteClient } from "../common.js";
 const $ = (id) => document.getElementById(id);
 let score = 0, streak = 0, stable = { cls: null, since: 0 }, lastAwarded = 0, cheer = "";
 
+// What goes in each bin, drawn on its label (48x48 box). Classes match the keys of /api/bins.
+const ICONS = {
+  paper: `<path d="M11 4h18l9 9v31H11z"/><path d="M29 4v9h9M17 21h15M17 28h15M17 35h9" fill="none"/>`,
+  plastic: `<path d="M19 3h10v5H19z"/><path d="M20 8h8v4c0 4 6 5 6 11v18a3 3 0 0 1-3 3H17a3 3 0 0 1-3-3V23c0-6 6-7 6-11z"/><path d="M14 26h20M14 35h20" fill="none"/>`,
+  glass: `<path d="M12 3h7v13c0 3 4 4 4 9v17a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V25c0-5 4-6 4-9z"/><path d="M12 9h7" fill="none"/><rect x="27" y="26" width="15" height="18" rx="3"/><path d="M28 21h13v5H28z"/>`,
+  can: `<path d="M12 9v30c0 3 5 5 12 5s12-2 12-5V9"/><ellipse cx="24" cy="9" rx="12" ry="4.5"/><path d="M22 9h5M12 18c0 3 5 5 12 5s12-2 12-5M12 32c0 3 5 5 12 5s12-2 12-5" fill="none"/>`,
+  organic: `<path d="M24 15c-4-4-15-3-15 9 0 10 7 20 12 20 2 0 2-1 3-1s1 1 3 1c5 0 12-10 12-20 0-12-11-13-15-9z"/><path d="M24 15c0-4 0-7-2-11" fill="none"/><path d="M25 10c2-6 8-7 12-6-1 5-6 8-12 6z"/>`,
+  general: `<path d="M18 14C15 11 14 8 14 4c4 2 7 1 10 1s6 1 10-1c0 4-1 7-4 10z"/><path d="M18 14C11 19 7 27 7 34c0 8 6 10 17 10s17-2 17-10c0-7-4-15-11-20z"/><path d="M17 15h14M15 27c-2 3-3 5-3 8" fill="none" stroke="#fff"/>`,
+};
+const binSvg = (cls) => `<svg viewBox="0 0 100 122" aria-hidden="true">
+  <g fill="#1b1d20" stroke="var(--edge)"><circle cx="28" cy="112" r="8"/><circle cx="72" cy="112" r="8"/></g>
+  <ellipse cx="50" cy="29" rx="39" ry="7" fill="#0b0d0c"/>
+  <path class="shell" d="M13 34h74l-7 72a5 5 0 0 1-5 5H25a5 5 0 0 1-5-5z"/>
+  <path d="M74 34h13l-7 72a5 5 0 0 1-5 5h-6z" opacity=".15"/>
+  <rect class="shell" x="9" y="28" width="82" height="9" rx="3"/>
+  <g class="lid"><rect class="shell" x="39" y="11" width="22" height="9" rx="4"/><path class="shell" d="M7 28c0-8 5-12 13-12h60c8 0 13 4 13 12z"/><path d="M19 21h40" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".35"/></g>
+  <circle cx="50" cy="72" r="29" fill="#fff"/>
+  <g class="icon" transform="translate(28.4 50.4) scale(.9)">${ICONS[cls] ?? ICONS.general}</g>
+</svg>`;
+
 // Build the bin row from the API so colours/names stay in sync with the backend.
 const binEls = {};
 fetch("../../api/bins").then(r => r.json()).then(bins => {
@@ -44,8 +74,8 @@ fetch("../../api/bins").then(r => r.json()).then(bins => {
   for (const [cls, b] of Object.entries(bins)) {
     if (seen.has(b.name)) continue; seen.add(b.name);
     const el = document.createElement("div");
-    el.className = "bin"; el.style.setProperty("--c", b.color); el.style.setProperty("--t", b.text);
-    el.textContent = `${b.name}\n${b.accepts}`; el.style.whiteSpace = "pre-line";
+    el.className = "bin"; el.style.setProperty("--c", b.color);
+    el.innerHTML = `${binSvg(cls)}<b>${b.name}</b>${b.accepts}`;
     $("bins").appendChild(el); binEls[b.name] = el;
   }
 });
@@ -60,7 +90,7 @@ function onDetections(ds) {
   const now = Date.now();
   if (stable.cls !== d.waste_class) stable = { cls: d.waste_class, since: now };
   const p = $("prompt");
-  p.innerHTML = `${now - lastAwarded < 1500 ? cheer : ""}I see <b>${d.label}</b>!<br>Put it in the <b style="color:${d.bin.color}">${d.bin.name}</b>.<br><small>${d.fact}</small>`;
+  p.innerHTML = `${now - lastAwarded < 1500 ? cheer : ""}I see <b>${d.label}</b>!<br>Put it in the <b style="color:${d.bin.color}">${d.bin.name}</b>.<span style="--c:${d.bin.color}">${binSvg(d.waste_class)}</span>`;
   if (now - stable.since >= 800 && now - lastAwarded > 3000) {
     lastAwarded = now; score += 10; streak += 1;
     $("score").textContent = score; $("streak").textContent = streak;

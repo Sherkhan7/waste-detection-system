@@ -1,4 +1,4 @@
-"""Waste class -> bin mapping and short facts. Edit to match your dataset's classes."""
+"""Waste class -> bin mapping. Edit to match your dataset's classes."""
 
 # Colours follow Turkey's zero-waste (Sifir Atik) scheme.
 BINS = {
@@ -8,15 +8,6 @@ BINS = {
     "can":     {"name": "Gray bin",   "color": "#9aa0a8", "text": "#111", "accepts": "Metal cans & tins"},
     "organic": {"name": "Brown bin",  "color": "#8b5a2b", "text": "#fff", "accepts": "Food waste"},
     "general": {"name": "Black bin",  "color": "#2b2d31", "text": "#fff", "accepts": "Non-recyclable waste"},
-}
-
-FACTS = {
-    "paper":   "Recycling one tonne of paper saves about 17 trees' worth of fibre.",
-    "plastic": "A plastic bottle can take around 450 years to break down.",
-    "can":     "Recycling aluminium uses about 95% less energy than making it new.",
-    "glass":   "Glass can be recycled again and again without losing quality.",
-    "organic": "Food waste in landfill produces methane, a strong greenhouse gas.",
-    "general": "Before binning it, ask: can this be reused, repaired or avoided?",
 }
 
 # Maps raw model labels (e.g. TACO / COCO-style names) to the classes above.
@@ -32,4 +23,4 @@ def resolve(label: str) -> dict:
     key = LABEL_ALIASES.get(label.lower(), label.lower())
     if key not in BINS:
         key = "general"
-    return {"waste_class": key, "bin": BINS[key], "fact": FACTS[key]}
+    return {"waste_class": key, "bin": BINS[key], "fact": ""}  # "fact" stays so the API format does not change
