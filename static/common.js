@@ -19,9 +19,23 @@ export class WasteClient {
     });
     this.video.srcObject = stream;
     await this.video.play();
+    this.connect();
+  }
+
+  setModel(id) {
+    this.model = id;
+    if (this.ws) this.connect(); // the camera is running: switch now
+  }
+
+  connect() {
+    clearInterval(this.timer);
+    this.ws?.close();
+    this.pending = 0;
+    this.times = [];
     // Relative to this file, so the app also works under a path such as /waste/.
     const url = new URL("../ws/detect", import.meta.url);
     url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
+    if (this.model) url.searchParams.set("model", this.model);
     this.ws = new WebSocket(url);
     this.ws.onmessage = (e) => {
       this.pending--;
@@ -49,7 +63,8 @@ export class WasteClient {
     this.capture.width = this.video.videoWidth;
     this.capture.height = this.video.videoHeight;
     this.capture.getContext("2d").drawImage(this.video, 0, 0);
-    this.capture.toBlob((b) => b && this.ws.send(b), "image/jpeg", 0.7);
+    const ws = this.ws; // the model may be switched before the JPEG is ready
+    this.capture.toBlob((b) => b && ws.readyState === 1 && ws.send(b), "image/jpeg", 0.7);
   }
 
   draw() {
@@ -80,4 +95,13 @@ export class WasteClient {
       ctx.fillText(text, x + 5, y - 5);
     }
   }
+}
+
+// Fills a <select> with the models the server offers. It stays hidden if there is only one.
+export async function modelMenu(select, client) {
+  const { default: first, models } = await (await fetch(new URL("../api/models", import.meta.url))).json();
+  if (models.length < 2) return;
+  select.replaceChildren(...models.map((m) => new Option(m.name, m.id, false, m.id === first)));
+  select.onchange = () => client.setModel(select.value);
+  select.hidden = false;
 }
