@@ -11,16 +11,28 @@ uvicorn main:app --reload
 ```
 
 Open http://localhost:8000 (camera needs localhost or HTTPS).
-Three trained models are included in `backend/weights/`. Without them the API runs in **demo mode** (fake detections).
+Four trained models are included in `backend/weights/`. Without them the API runs in **demo mode** (fake detections).
 `GET /api/health` reports `"mode": "demo"` or `"yolo"`.
 
 ## Train
 
 See `train/train.py`. To use a new model, replace a file in `backend/weights/`.
 
+`train/train_run3.py`, `train/train_run4.py` and `train/mix_models.py` are the scripts of the later runs. They expect to
+be run from `datasets/run3` and `datasets/run4` (run 4 and the mix), not from `train/`, because they look for their data
+next to themselves. `datasets/` is not in the repo.
+
+### Final model
+
+The final model, `yolo26s_mix.pt`, is the average of the weights of `yolo26s` (run 2) and `yolo26s_v4` (run 4), made
+with `train/mix_models.py`. It named 42 of my 62 validation videos correctly
+([videos](https://drive.google.com/drive/folders/1vBnUjjRwRUwIEfEDEaeHXXT4gbOAa71v)).
+
+### All models
+
 The included models are [Ultralytics](https://github.com/ultralytics/ultralytics) YOLO26 (AGPL-3.0), fine-tuned on
-glass, paper, can and plastic. Pick one in the menu at the top of the page; YOLO26n is the default. The scores come
-from each training run's own validation set:
+glass, paper, can and plastic. Pick one in the menu at the top of the page; the final model is the default. These
+scores come from each training run's own validation set (the final model was not trained, so it has none):
 
 | Model | Epochs | mAP50 | mAP50-95 | Precision | Recall |
 |---|---|---|---|---|---|
