@@ -43,7 +43,8 @@ backend/weights/*.pt
 backend/weights/*.onnx
 *.pt
 *.onnx
-!backend/weights/best.pt
+!backend/weights/yolo26n.pt
+!backend/weights/yolo26s.pt
 runs/
 datasets/
 data/

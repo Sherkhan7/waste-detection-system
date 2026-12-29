@@ -11,7 +11,9 @@
   body { margin:0; font-family:system-ui,sans-serif; background:var(--bg); color:var(--text); }
   main { max-width:1000px; margin:0 auto; padding:16px; display:grid; gap:16px; grid-template-columns:1.4fr 1fr; }
   @media (max-width:760px) { main { grid-template-columns:1fr; } }
-  header { grid-column:1/-1; display:flex; justify-content:space-between; align-items:center; }
+  header { grid-column:1/-1; display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; align-items:center; }
+  select { padding:4px 8px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--text); font:inherit; font-size:16px; }
+  @media (max-width:520px) { select { order:1; width:100%; } }
   h1 { font-size:20px; margin:0; }
   a { color:var(--muted); font-size:14px; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; }
@@ -24,7 +26,7 @@
 </head>
 <body>
 <main>
-  <header><h1>Waste Detector</h1><a href="../gamified/index.html">Switch to game version →</a></header>
+  <header><h1>Waste Detector</h1><select id="model" aria-label="Detection model" hidden></select><a href="../gamified/index.html">Switch to game version →</a></header>
   <section class="card">
     <div class="stage"><video id="v" playsinline muted></video><canvas id="o"></canvas></div>
     <button id="btn">Start camera</button>
@@ -32,7 +34,7 @@
   <section class="card"><h2 style="margin-top:0;font-size:16px">Where does it go?</h2><div id="out" class="muted">Point the camera at an item.</div></section>
 </main>
 <script type="module">
-import { WasteClient } from "../common.js";
+import { WasteClient, modelMenu } from "../common.js?v=2"; // ?v= skips old copies saved by browsers
 const out = document.getElementById("out");
 const client = new WasteClient({
   video: document.getElementById("v"), overlay: document.getElementById("o"),
@@ -45,6 +47,7 @@ const client = new WasteClient({
       </div>`).join("");
   },
 });
+modelMenu(document.getElementById("model"), client);
 document.getElementById("btn").onclick = () => client.start().catch(e => out.textContent = "Camera error: " + e.message);
 </script>
 </body>

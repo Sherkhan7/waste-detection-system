@@ -6,7 +6,7 @@ convert TACO from COCO). Remap its classes to: glass, paper, can, plastic
 
     pip install ultralytics
     python train.py --data /path/to/data.yaml --epochs 50
-    # then copy runs/detect/waste/weights/best.pt -> backend/weights/best.pt
+    # then copy runs/detect/waste/weights/best.pt -> backend/weights/yolo26n.pt
 """
 import argparse
 

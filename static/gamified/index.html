@@ -10,7 +10,8 @@
   * { box-sizing:border-box; }
   body { margin:0; font-family:"Trebuchet MS",system-ui,sans-serif; background:var(--bg); color:var(--text); }
   main { max-width:760px; margin:0 auto; padding:14px; }
-  header { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+  header { display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; align-items:center; margin-bottom:10px; }
+  select { padding:4px 8px; border:1px solid var(--edge); border-radius:10px; background:var(--card); color:var(--text); font:inherit; font-size:16px; }
   h1 { margin:0; font-size:26px; } .score { font-size:20px; font-weight:bold; }
   .stage { position:relative; border-radius:16px; overflow:hidden; border:4px solid var(--accent); background:#000; }
   video,canvas { width:100%; display:block; } canvas { position:absolute; inset:0; pointer-events:none; }
@@ -26,7 +27,7 @@
   .bin.hit { transform:scale(1.12); }
   .bin.hit svg { filter:drop-shadow(0 0 7px var(--c)) drop-shadow(0 0 2px #fff); }
   .bin.hit .lid { transform:rotate(-24deg); }
-  @media (max-width:520px) { .bins { grid-template-columns:repeat(3,1fr); row-gap:30px; } }
+  @media (max-width:520px) { select { order:1; width:100%; } .bins { grid-template-columns:repeat(3,1fr); row-gap:30px; } }
   @media (prefers-reduced-motion:reduce) { .bin, .lid { transition:none; } }
   button { width:100%; padding:14px; margin-top:12px; border:0; border-radius:14px; background:var(--accent); color:#fff; font-size:18px; font-weight:bold; cursor:pointer; }
   .pop { animation:pop .5s; } @keyframes pop { 0%{transform:scale(.8)} 60%{transform:scale(1.08)} 100%{transform:scale(1)} }
@@ -35,15 +36,15 @@
 </head>
 <body>
 <main>
-  <header><h1>♻️ Sort It!</h1><div class="score">⭐ <span id="score">0</span> &nbsp;🔥 <span id="streak">0</span></div></header>
+  <header><h1>♻️ Sort It!</h1><select id="model" aria-label="Detection model" hidden></select><div class="score">⭐ <span id="score">0</span> &nbsp;🔥 <span id="streak">0</span></div></header>
   <div class="stage"><video id="v" playsinline muted></video><canvas id="o"></canvas></div>
   <div id="prompt">Show me something you want to throw away!</div>
   <div class="bins" id="bins"></div>
-  <button id="btn">Start playing</button>
+  <button id="btn">Start</button>
   <p><a href="../informational/index.html">Switch to info version →</a></p>
 </main>
 <script type="module">
-import { WasteClient } from "../common.js";
+import { WasteClient, modelMenu } from "../common.js?v=2"; // ?v= skips old copies saved by browsers
 const $ = (id) => document.getElementById(id);
 let score = 0, streak = 0, stable = { cls: null, since: 0 }, lastAwarded = 0, cheer = "";
 
@@ -101,6 +102,7 @@ function onDetections(ds) {
 }
 
 const client = new WasteClient({ video: $("v"), overlay: $("o"), onDetections });
+modelMenu($("model"), client);
 $("btn").onclick = () => client.start().then(() => $("btn").style.display = "none")
   .catch(e => $("prompt").textContent = "Camera error: " + e.message);
 </script>
