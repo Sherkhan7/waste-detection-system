@@ -45,6 +45,7 @@ backend/weights/*.onnx
 *.onnx
 !backend/weights/yolo26n.pt
 !backend/weights/yolo26s.pt
+!backend/weights/yolo26s_v3.pt
 runs/
 datasets/
 data/
