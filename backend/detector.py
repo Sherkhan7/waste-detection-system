@@ -10,7 +10,7 @@ from bins import resolve
 
 WEIGHTS = Path(os.getenv("WEIGHTS", Path(__file__).parent / "weights" / "yolo26n.pt"))  # the default model
 # Models offered in the page menu, from the same folder as WEIGHTS. Missing files are skipped.
-MODELS = {"yolo26n": "Fast (YOLO26n)", "yolo26s": "Accurate (YOLO26s)"}
+MODELS = {"yolo26n": "Fast (YOLO26n)", "yolo26s": "Accurate (YOLO26s)", "yolo26s_v3": "Accurate (YOLO26s v3)"}
 CONF = float(os.getenv("CONF", "0.4"))
 
 

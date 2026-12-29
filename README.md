@@ -11,7 +11,7 @@ uvicorn main:app --reload
 ```
 
 Open http://localhost:8000 (camera needs localhost or HTTPS).
-Two trained models are included in `backend/weights/`. Without them the API runs in **demo mode** (fake detections).
+Three trained models are included in `backend/weights/`. Without them the API runs in **demo mode** (fake detections).
 `GET /api/health` reports `"mode": "demo"` or `"yolo"`.
 
 ## Train
@@ -26,8 +26,18 @@ from each training run's own validation set:
 |---|---|---|---|---|---|
 | `yolo26n.pt` (fast) | 74 | 0.692 | 0.515 | 0.763 | 0.619 |
 | `yolo26s.pt` (accurate) | 48 | 0.725 | 0.580 | 0.864 | 0.632 |
+| `yolo26s_v3.pt` (accurate, fewer false detections) | 50 more | 0.751 | 0.590 | 0.799 | 0.693 |
 
-The menu is filled from `MODELS` in `backend/detector.py`. The API takes the choice as `?model=yolo26s`.
+`yolo26s.pt` often took people and rooms for paper. `yolo26s_v3.pt` continues its training with 800 photos of people
+and rooms as background and fewer picture-filling paper photos. It misses more items that a person holds up. Both on
+the same 538 test images, plus 100 photos of people and rooms (confidence 0.4):
+
+| Model | mAP50 | mAP50-95 | Precision | Recall | False detections on people and rooms |
+|---|---|---|---|---|---|
+| `yolo26s.pt` | 0.750 | 0.566 | 0.812 | 0.681 | 81 of 100 |
+| `yolo26s_v3.pt` | 0.751 | 0.565 | 0.820 | 0.676 | 2 of 100 |
+
+The menu is filled from `MODELS` in `backend/detector.py`. The API takes the choice as `?model=yolo26s` or `?model=yolo26s_v3`.
 
 ## Test on recorded clips
 
@@ -38,7 +48,7 @@ cd backend
 python evaluate_videos.py --videos ../videos --out ../results
 ```
 
-This saves annotated clips and `video_results.csv`. Add `--weights weights/yolo26s.pt` to test the other model.
+This saves annotated clips and `video_results.csv`. Add `--weights weights/yolo26s_v3.pt` to test another model.
 
 ## Deploy
 
