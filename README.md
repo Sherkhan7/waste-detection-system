@@ -12,6 +12,8 @@ uvicorn main:app --reload
 
 Open http://localhost:8000 (camera needs localhost or HTTPS).
 Four trained models are included in `backend/weights/`. Without them the API runs in **demo mode** (fake detections).
+**Capture** freezes the picture, checks the still once more and can save it with its boxes. The picture is made in the
+browser; the server stores nothing.
 `GET /api/health` reports `"mode": "demo"` or `"yolo"`.
 
 ## Train

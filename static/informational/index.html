@@ -20,6 +20,8 @@
   .stage { position:relative; } video,canvas { width:100%; border-radius:8px; display:block; }
   canvas { position:absolute; inset:0; pointer-events:none; }
   button { padding:10px 16px; border:0; border-radius:8px; background:#2f7de1; color:#fff; font-size:15px; cursor:pointer; margin-top:10px; }
+  #capture { display:flex; flex-wrap:wrap; gap:0 10px; align-items:baseline; } #capture[hidden], #capture [hidden] { display:none; }
+  #capture button:disabled { opacity:.6; cursor:wait; } #capture span { color:var(--muted); font-size:13px; }
   .item { border-left:6px solid var(--c); padding:8px 12px; margin-bottom:10px; background:var(--bg); border-radius:6px; }
   .item b { text-transform:capitalize; } .muted { color:var(--muted); font-size:13px; }
 </style>
@@ -29,12 +31,13 @@
   <header><h1>Waste Detector</h1><select id="model" aria-label="Detection model" hidden></select><a href="../gamified/index.html">Switch to game version →</a></header>
   <section class="card">
     <div class="stage"><video id="v" playsinline muted></video><canvas id="o"></canvas></div>
+    <div id="capture" hidden></div>
     <button id="btn">Start camera</button>
   </section>
   <section class="card"><h2 style="margin-top:0;font-size:16px">Where does it go?</h2><div id="out" class="muted">Point the camera at an item.</div></section>
 </main>
 <script type="module">
-import { WasteClient, modelMenu } from "../common.js?v=2"; // ?v= skips old copies saved by browsers
+import { WasteClient, captureControls, modelMenu } from "../common.js?v=3"; // ?v= skips old copies saved by browsers
 const out = document.getElementById("out");
 const client = new WasteClient({
   video: document.getElementById("v"), overlay: document.getElementById("o"),
@@ -48,7 +51,9 @@ const client = new WasteClient({
   },
 });
 modelMenu(document.getElementById("model"), client);
-document.getElementById("btn").onclick = () => client.start().catch(e => out.textContent = "Camera error: " + e.message);
+const capture = captureControls(document.getElementById("capture"), client);
+const btn = document.getElementById("btn");
+btn.onclick = () => client.start().then(() => { btn.hidden = true; capture.show(); }).catch(e => out.textContent = "Camera error: " + e.message);
 </script>
 </body>
 </html>

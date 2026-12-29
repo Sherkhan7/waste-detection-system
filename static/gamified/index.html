@@ -30,6 +30,8 @@
   @media (max-width:520px) { select { order:1; width:100%; } .bins { grid-template-columns:repeat(3,1fr); row-gap:30px; } }
   @media (prefers-reduced-motion:reduce) { .bin, .lid { transition:none; } }
   button { width:100%; padding:14px; margin-top:12px; border:0; border-radius:14px; background:var(--accent); color:#fff; font-size:18px; font-weight:bold; cursor:pointer; }
+  #capture { display:flex; flex-wrap:wrap; gap:0 10px; } #capture[hidden], #capture [hidden] { display:none; }
+  #capture button { flex:1; } #capture button:disabled { opacity:.6; cursor:wait; } #capture span { flex-basis:100%; text-align:center; font-size:14px; }
   .pop { animation:pop .5s; } @keyframes pop { 0%{transform:scale(.8)} 60%{transform:scale(1.08)} 100%{transform:scale(1)} }
   a { font-size:13px; color:inherit; }
 </style>
@@ -38,13 +40,14 @@
 <main>
   <header><h1>♻️ Sort It!</h1><select id="model" aria-label="Detection model" hidden></select><div class="score">⭐ <span id="score">0</span> &nbsp;🔥 <span id="streak">0</span></div></header>
   <div class="stage"><video id="v" playsinline muted></video><canvas id="o"></canvas></div>
+  <div id="capture" hidden></div>
   <div id="prompt">Show me something you want to throw away!</div>
   <div class="bins" id="bins"></div>
   <button id="btn">Start</button>
   <p><a href="../informational/index.html">Switch to info version →</a></p>
 </main>
 <script type="module">
-import { WasteClient, modelMenu } from "../common.js?v=2"; // ?v= skips old copies saved by browsers
+import { WasteClient, captureControls, modelMenu } from "../common.js?v=3"; // ?v= skips old copies saved by browsers
 const $ = (id) => document.getElementById(id);
 let score = 0, streak = 0, stable = { cls: null, since: 0 }, lastAwarded = 0, cheer = "";
 
@@ -92,7 +95,7 @@ function onDetections(ds) {
   if (stable.cls !== d.waste_class) stable = { cls: d.waste_class, since: now };
   const p = $("prompt");
   p.innerHTML = `${now - lastAwarded < 1500 ? cheer : ""}I see <b>${d.label}</b>!<br>Put it in the <b style="color:${d.bin.color}">${d.bin.name}</b>.<span style="--c:${d.bin.color}">${binSvg(d.waste_class)}</span>`;
-  if (now - stable.since >= 800 && now - lastAwarded > 3000) {
+  if (!client.frozen && now - stable.since >= 800 && now - lastAwarded > 3000) { // no points for a frozen picture
     lastAwarded = now; score += 10; streak += 1;
     $("score").textContent = score; $("streak").textContent = streak;
     p.classList.remove("pop"); void p.offsetWidth; p.classList.add("pop");
@@ -103,7 +106,8 @@ function onDetections(ds) {
 
 const client = new WasteClient({ video: $("v"), overlay: $("o"), onDetections });
 modelMenu($("model"), client);
-$("btn").onclick = () => client.start().then(() => $("btn").style.display = "none")
+const capture = captureControls($("capture"), client);
+$("btn").onclick = () => client.start().then(() => { $("btn").style.display = "none"; capture.show(); })
   .catch(e => $("prompt").textContent = "Camera error: " + e.message);
 </script>
 </body>
